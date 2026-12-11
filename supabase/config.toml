@@ -6,8 +6,10 @@ project_id = "lydxjkgnlvqmezjhzxhl"
 
 # Evitar que os defaults locais (127.0.0.1) sobrescrevam Auth de producao.
 [remotes.production.auth]
-site_url = "https://fergoula-source.github.io/sf-semijoias/"
+site_url = "https://sf-semijoias.pages.dev/"
 additional_redirect_urls = [
+  "https://sf-semijoias.pages.dev/",
+  "https://sf-semijoias.pages.dev/**",
   "https://fergoula-source.github.io/sf-semijoias/",
   "https://fergoula-source.github.io/sf-semijoias/**"
 ]
