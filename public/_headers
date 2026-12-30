@@ -1,0 +1,6 @@
+/*
+  Referrer-Policy: no-referrer
+  X-Frame-Options: DENY
+  X-Content-Type-Options: nosniff
+  Cache-Control: no-cache
+  Content-Security-Policy: default-src 'self'; img-src 'self' data: blob: https://lydxjkgnlvqmezjhzxhl.supabase.co; connect-src 'self' https://lydxjkgnlvqmezjhzxhl.supabase.co wss://lydxjkgnlvqmezjhzxhl.supabase.co; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; object-src 'none'; base-uri 'none'; frame-ancestors 'none'
