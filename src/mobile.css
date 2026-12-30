@@ -1,0 +1,10 @@
+.sf-summary{padding:18px;margin:16px 0;line-height:1.6;overflow-wrap:anywhere}
+.sf-summary h4{margin-top:12px}.sf-summary input{min-width:0;max-width:100%}
+.sf-zoom{width:min(90vw,860px);color:white;text-align:center}
+.sf-scroll{height:75dvh;overflow:auto;overscroll-behavior:contain}
+.product-lightbox .sf-scroll img{display:block;max-width:none;max-height:none;object-fit:contain;cursor:zoom-in}
+.product-lightbox .sf-zoom button{position:static;transform:none;margin:8px;width:46px;height:46px;border-radius:50%;background:white;color:#09676c;font-size:22px}
+.sf-actions{display:flex;flex-wrap:wrap;gap:10px;margin-block:12px}
+.sf-actions label{cursor:pointer}
+.sf-preview{max-height:42vh;overflow:auto;line-height:1.8}
+@media(max-width:620px){.form-stack .form-grid-2{grid-template-columns:minmax(0,1fr)}.form-stack :is(input,select,textarea){font-size:16px;min-height:46px}.form-stack .btn,.sf-actions .btn{min-height:44px}.form-stack>.btn-primary.wide{position:sticky;bottom:0;z-index:2}.upload-zone{padding:12px}.sf-actions>*{flex:1 1 140px}.login-ornament{padding:14px}.sf-summary .form-grid-2{display:flex;flex-wrap:wrap}}

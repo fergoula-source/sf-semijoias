@@ -1,5 +1,6 @@
 # SF Semijoias 💎
 
+**Revisão local sem autorização de publicação.** Leia [o relatório atualizado](docs/REVISAO.md) antes das instruções históricas abaixo. Para pagamentos vale somente o [guia de homologação](docs/MERCADO_PAGO_LANCAMENTO.md).
 Site de vendas e sistema administrativo da SF Semijoias, pensado para funcionar no **celular e no computador**. Identidade visual inspirada na marca original (turquesa, branco e detalhes dourados). Fotos fornecidas pela própria família.
 
 **ATENÇÃO (novembro/2026):** a publicação pública sem Supabase é somente uma vitrine de preparação, **sem painel de demonstração e sem cadastros reais**. O modo de teste com dados locais ficou restrito a `npm run dev` em `localhost`, e o login administrativo real é acessado em `/#gestao` após configurar o Supabase. Sem backend configurado, não use o site para gerir vendas. Para a loja comercial, hospede a aplicação em um serviço apropriado; os termos do GitHub Pages não permitem hospedar uma operação de e-commerce.
@@ -22,7 +23,7 @@ Site de vendas e sistema administrativo da SF Semijoias, pensado para funcionar 
 - Lista de compras: estoque baixo, quantidade sugerida e reposição que soma estoque.
 - Financeiro: entradas, saídas, despesas avulsas, saldo de movimentações e exportação CSV.
 - Dashboard com vendas do mês, dinheiro recebido, despesas, a receber, alertas e evolução do caixa.
-- Pedidos online e estrutura para pagamento pelo **Mercado Pago Checkout Pro (Orders API)** via funções no servidor.
+- Pedidos online e estrutura para pagamento pelo **Mercado Pago Checkout Pro (preferências)** via funções no servidor.
 - Página "Nossa história" com fotos fornecidas, texto editável e contatos.
 
 ## Situação atual e integração de produção (12/11/2026)
@@ -61,15 +62,9 @@ Os e-mails `fergoula@gmail.com` e `sinarafelice610@gmail.com` estão configurado
 
 Se não existir nenhuma tabela, a integração GitHub pode não ter feito deploy; consulte Project Settings > Integrations > GitHub e logs de deployments. **Não execute migrations já aplicadas outra vez pelo SQL Editor.**
 
-## Mercado Pago: necessário para habilitar venda online
+## Pagamento em homologação
 
-1. A Sinara precisa de sua conta Mercado Pago regularizada e apta a receber pagamentos.
-2. Em Mercado Pago Developers, crie uma aplicação Checkout Pro e, primeiro, faça os testes de pagamento no ambiente de teste.
-3. Configure o `MERCADOPAGO_ACCESS_TOKEN` privado e `MERCADOPAGO_WEBHOOK_SECRET` em Supabase > Edge Functions > Secrets. Nunca em `.env.production`, variáveis `VITE_` ou arquivos do GitHub.
-4. Configure no Supabase `PUBLIC_STORE_URL` (URL HTTPS da hospedagem comercial definitiva) e `ALLOWED_ORIGINS` (origem HTTPS correspondente). No painel Mercado Pago, configure o webhook para `https://lydxjkgnlvqmezjhzxhl.supabase.co/functions/v1/mercadopago-webhook`.
-5. Verifique que `create-checkout` e `mercadopago-webhook` foram de fato implantadas. Faça testes de aprovação, recusa, atraso, pagamento duplicado, cancelamento, estorno e falta de estoque antes de habilitar `VITE_CHECKOUT_ENABLED=true` e `store_settings.checkout_enabled=true`.
-
-Enquanto isso, a loja pode usar o atendimento por WhatsApp sem processar pagamento online.
+Consulte [Checkout Pro](docs/MERCADO_PAGO_LANCAMENTO.md).
 
 ## 1. Testar no seu computador (sem banco real)
 
@@ -142,50 +137,9 @@ git push -u origin main
 
 **Atenção:** GitHub Pages hospeda apenas a interface estática. Os dados, autenticação, uploads e checkout ficam no Supabase. Nunca coloque uma senha ou `service_role` em arquivos públicos. Sem as variáveis, a versão publicada não abre o painel de demonstração nem apresenta produtos reais.
 
-## 4. Receber pagamentos de outras cidades (configuração adicional)
+## Pagamento em homologação
 
-A versão entregue **não está apta a receber dinheiro real sem configurar e testar o Mercado Pago**. A opção de pedido pelo WhatsApp funciona independentemente do checkout, mas não cobra automaticamente.
-
-Passos para habilitar pagamentos:
-
-1. Crie uma aplicação no [Mercado Pago Developers](https://www.mercadopago.com.br/developers/pt) usando **Checkout Pro via Orders API** e configure uma conta recebedora da loja.
-2. Instale o [Supabase CLI](https://supabase.com/docs/guides/local-development/cli/getting-started), faça login e vincule o projeto:
-
-```bash
-npx supabase login
-npx supabase link --project-ref SEU-PROJECT-REF
-```
-
-3. Configure **secrets do Supabase Edge Functions**, nunca variáveis `VITE_...`:
-
-```bash
-npx supabase secrets set MERCADOPAGO_ACCESS_TOKEN="SEU_ACCESS_TOKEN_PRIVADO"
-npx supabase secrets set MERCADOPAGO_WEBHOOK_SECRET="SUA_ASSINATURA_SECRETA"
-npx supabase secrets set PUBLIC_STORE_URL="https://SEU-USUARIO.github.io/sf-semijoias/"
-npx supabase secrets set ALLOWED_ORIGINS="https://SEU-USUARIO.github.io,http://localhost:5173"
-```
-
-4. Implante as duas funções (públicas apenas no sentido de receber o checkout e o webhook; elas usam segredos apenas no servidor):
-
-```bash
-npx supabase functions deploy create-checkout --no-verify-jwt
-npx supabase functions deploy mercadopago-webhook --no-verify-jwt
-```
-
-5. No painel de Developers do Mercado Pago, configure o Webhook com o evento **Order (Mercado Pago)** na URL:
-
-```
-https://SEU-PROJECT-REF.supabase.co/functions/v1/mercadopago-webhook
-```
-
-6. Faça testes com contas de teste, notificações simuladas e pedidos com valor pequeno; confira valores, assinaturas, estoque e se o pedido aparece no painel **Pedidos online**. Teste reprovação, pagamento pendente e estorno.
-7. Depois dos testes, mude a variável `VITE_CHECKOUT_ENABLED` para `true` no GitHub, execute nova publicação e, no painel **Minha loja**, marque **Permitir pagamento online**.
-
-**Como funciona**: o navegador envia apenas IDs e quantidades. O servidor recalcula preços e frete no banco, cria a order no Mercado Pago, recebe a notificação assinada e confirma o pagamento consultando diretamente a API. O estoque só é reduzido após confirmação, em transação no banco. Uma notificação repetida não repete a venda. Se o estoque acabar entre o checkout e o pagamento, o pedido ficará `revisao_estoque`, e a equipe precisará resolver entrega ou reembolso manualmente. **Não envie o pedido por conta de uma tela de "sucesso" no navegador — confira o status no painel.**
-
-O site não coleta nem armazena número de cartão, CVV ou credenciais bancárias. O cliente é redirecionado ao ambiente hospedado do Mercado Pago.
-
-**Frete:** nesta versão, pode ser escolhido retirada grátis ou **frete fixo**. Habilite frete fixo somente se a loja tiver condições de entregar nos CEPs atendidos pelo valor configurado. Não há cálculo automático por Correios/transportadoras; não apresente frete fixo para todo o país sem verificar os custos reais. Se não houver logística definida, deixe entrega desabilitada no checkout e combine fretes pelo WhatsApp.
+Consulte [Checkout Pro](docs/MERCADO_PAGO_LANCAMENTO.md).
 
 ## 5. Recomendações antes do lançamento comercial
 
