@@ -1,0 +1,24 @@
+.sf-pages,.sf-filter,.sf-photo,.sf-pages nav,.sf-record{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.sf-pages,.sf-filter{margin:16px auto;justify-content:center;font-size:14px}
+.sf-pages nav{gap:3px;justify-content:center}
+.sf-filter{padding:0 12px}.sf-filter .sf-pages{margin:0}
+.sf-pages button,.sf-pages select,.sf-filter input,.sf-filter select,.sf-manage select,.sf-manage input:not([type=checkbox]){border:1px solid #bfdedb;border-radius:10px;min-height:42px;padding:6px 10px;color:#13464a;background:white;max-width:100%;font:inherit}
+.sf-pages button[aria-current=page]{background:#006e67;color:white}.sf-pages button:disabled{opacity:.5}
+.sf-manage,.sf-editor,.sf-manage fieldset,.sf-manage label:not(.sf-record){display:grid;gap:12px;min-width:0;border:0}
+.sf-manage,.sf-editor{overflow-wrap:anywhere}.sf-record{padding:10px 0;border-bottom:1px solid #deeeec;flex-wrap:nowrap}.sf-record small{display:block;color:#507674}.sf-record input{width:20px;height:20px;flex:none}
+.sf-photo img{width:66px;height:66px;border-radius:12px;object-fit:cover}.sf-photo label{flex:1;min-width:155px}.sf-photo input{display:block;width:100%;font-size:13px;padding:8px 0}
+.sf-preview-home{overflow:auto;max-height:90dvh;padding:22px}.sf-preview-home img{width:46%;max-height:220px;object-fit:contain;margin:2%}.sf-preview-home .hero{padding:24px 8px}.sf-preview-home p{margin:14px 0}
+.hero-art img.sf-banner{object-fit:cover;border-radius:50%;aspect-ratio:1}
+.admin-gate{min-height:100dvh;background:radial-gradient(ellipse at 20% 10%,#e6fbf8,#96c9c3);padding:24px}
+.sf-office .admin-gate+.modal-backdrop,.sf-office:has(.admin-gate) .modal-backdrop{background:linear-gradient(125deg,#00484688,#00625944);backdrop-filter:blur(7px)}
+.sf-office .login-ornament .sf-emblem{display:grid;place-items:center;border-radius:50%;background:#007e77;color:white;font:32px Georgia;width:68px;height:68px;margin:0 auto 16px}
+.sf-office .login-ornament h3{font:28px Georgia;color:#154846}
+@media(max-width:540px){.sf-pages nav button{padding:5px 7px;font-size:12px}.sf-filter input,.sf-filter select{max-width:100%;min-width:0}.sf-filter{padding:0}.sf-pages{gap:5px}.sf-pages nav{width:100%}.sf-manage{padding:14px}.sf-editor{width:100%}}
+.sf-manage,.sf-manage fieldset,.sf-manage label:not(.sf-record),.sf-editor{grid-template-columns:minmax(0,1fr)}
+.sf-manage fieldset{margin:0;padding:0}
+.sf-manage select,.sf-manage input:not([type=checkbox]){width:100%;min-width:0}
+.sf-manage .sf-filter select{width:auto}
+.sf-manage .sf-record span{min-width:0}
+.sf-photo label{overflow:hidden}
+.sf-editor input[type=file]{max-width:100%}
+.sf-office .admin-gate~.modal-backdrop .modal{border-radius:22px}
