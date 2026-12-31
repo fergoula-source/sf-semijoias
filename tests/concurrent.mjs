@@ -47,6 +47,7 @@ create table storage.objects(bucket_id text);`)
    row.cost_price=Number(row.cost_price).toFixed(2)
  }
  assert.deepEqual(after.mp_settlements,[]);delete after.mp_settlements
+ for(const row of after.store_settings){assert.deepEqual(row.home,{});assert.equal(Number(row.revision),0);delete row.home;delete row.revision}
  assert.deepEqual(after,before)
  console.log('OK PostgreSQL 17.12, rollback e aplicação preservaram registros em',Object.keys(before).length,'tabelas públicas')
  const key=randomUUID()

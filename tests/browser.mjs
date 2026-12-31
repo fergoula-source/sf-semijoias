@@ -17,11 +17,11 @@ const base='http://127.0.0.1:5188/'
 await page.route('**/*',route=>route.request().url().startsWith(base)?route.continue():route.abort())
 const click=name=>page.getByText(name,{exact:true}).first().click()
 try{
-await page.goto(base+'#gestao')
+await page.goto(base+'admin')
 await click('Abrir painel de demonstração')
 for(const width of [360,390]){
  await page.setViewportSize({width,height:844})
- for(const title of ['Produtos & estoque','Nova venda','A receber','Reposição de estoque','Financeiro','Clientes','Pedidos online','Minha loja','Visão geral']){
+ for(const title of ['Produtos & estoque','Nova venda','A receber','Reposição de estoque','Financeiro','Clientes','Pedidos online','Gerenciamento de dados','Minha loja','Visão geral']){
   await page.locator('.menu-toggle').click()
   await page.getByRole('button',{name:title,exact:true}).first().click()
   await page.waitForTimeout(220)

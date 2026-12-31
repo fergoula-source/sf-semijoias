@@ -6,7 +6,7 @@ const fragment=new URLSearchParams(location.hash.slice(1))
 const query=new URLSearchParams(location.search)
 const proof=fragment.get('recovery_hash')
 const attempted=fragment.has('recovery_hash')||fragment.get('type')==='recovery'||query.has('admin-recovery')||[fragment,query].some(p=>p.has('error_code')||p.has('error_description'))
-export const supabase=connected?createClient(url,anon,{auth:{persistSession:!attempted,autoRefreshToken:!attempted,detectSessionInUrl:true}}):null
+export const supabase=connected?createClient(url,anon,{auth:{...((/^\/admin\/?$/.test(location.pathname)||location.hash==='#gestao')?{storageKey:'sf-gestao-v1'}:{}),persistSession:!attempted,autoRefreshToken:!attempted,detectSessionInUrl:true}}):null
 // Demonstração permitida somente no desenvolvimento local; nunca em hospedagem pública.
 export const isDemo=!connected && import.meta.env.DEV && ['localhost','127.0.0.1'].includes(window.location.hostname)
 export const checkoutConfigured=import.meta.env.VITE_CHECKOUT_ENABLED==='true'

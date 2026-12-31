@@ -1,0 +1,21 @@
+begin;
+do $$ begin if not exists(select from pg_constraint where conname='stage_no_checkout' and conrelid='public.store_settings'::regclass) then raise exception 'Somente homologação'; end if; end $$;
+select set_config('request.jwt.claim.sub',(select user_id::text from public.admin_users where not must_change_password limit 1),true);
+set local role authenticated;
+do $test$ declare rid uuid; r jsonb; n int; begin
+ insert into public.products(name,stock,cost_price,sale_price)values('Ensaio de gerenciamento',1,7,10) returning id into rid;
+ select public.sf_manage('products',array[rid],'mark','ensaio') into r;
+ perform public.sf_manage('products',array[rid],'mark','ensaio',r->>'proof');
+ if not public.sf_marks()?rid::text then raise exception 'flag';end if;
+ select public.sf_manage('products',array[rid],'remove','ensaio') into r;
+ update public.products set name='Alterado' where id=rid;
+ begin perform public.sf_manage('products',array[rid],'remove','ensaio',r->>'proof');raise exception 'stale'; exception when others then if sqlerrm not like 'Os registros%' then raise;end if;end;
+ select public.sf_manage('products',array[rid],'remove','ensaio') into r;
+ perform public.sf_manage('products',array[rid],'remove','ensaio',r->>'proof');
+ if exists(select from public.products where id=rid) then raise exception 'delete';end if;
+ update public.store_settings set home='{"cta":"Conferir"}' where id=1;
+ if public.sf_previous_home() is null then raise exception 'history';end if;
+ end $test$;
+reset role;
+select count(*) audit from sf_internal.data_audit;
+rollback;

@@ -20,6 +20,7 @@ await page.route('**/*',async route=>{
  if(!u.startsWith(url))return route.abort()
  if(req.method()==='OPTIONS')return route.fulfill({headers,status:204})
  let json=[],status=200
+ if(u.includes('/rpc/sf_catalog')||u.includes('/rpc/sf_admin_page'))json={items:[],total:0}
  if(u.includes('/storage/v1/'))return route.abort('internetdisconnected')
  if(u.includes('/admin_users')&&admin)json=[{user_id:user.id,must_change_password:false}]
  if(u.includes('/verify')||u.includes('/token?')){

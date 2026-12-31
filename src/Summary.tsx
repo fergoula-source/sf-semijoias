@@ -1,7 +1,10 @@
+import {Period} from './Results'
+import {supabase} from './supabase'
+export function Summary({db}:{db:DB}){return supabase?<Period revision={db}/>:<LocalSummary db={db}/>}
 import {useState} from 'react'
 import {brl,type DB} from './types'
 const day=(date:string)=>new Date(date).toLocaleDateString('sv-SE',{timeZone:'America/Sao_Paulo'})
-export function Summary({db}:{db:DB}){
+function LocalSummary({db}:{db:DB}){
  const today=day(new Date().toISOString())
  const [from,start]=useState(today.slice(0,8)+'01')
  const [to,end]=useState(today)
