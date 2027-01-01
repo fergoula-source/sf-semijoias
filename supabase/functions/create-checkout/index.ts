@@ -1,3 +1,4 @@
+import {selectFreight} from '../_shared/freight.ts'
 // Checkout Pro Orders. Não armazenar tokens neste arquivo.
 import {createClient} from 'https://esm.sh/@supabase/supabase-js@2.121.0'
 
@@ -45,11 +46,11 @@ Deno.serve(async(req)=>{
   if(name.length<3||name.length>120||phone.length<10||phone.length>13||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||email.length>254)throw Error('Dados do comprador inválidos')
   if(!user.email||email!==user.email.toLowerCase())throw Error('Use o mesmo e-mail da sua conta verificada')
   const mode=buyer?.shipping_mode==='entrega'?'entrega':'retirada'
-  const zip=String(buyer?.zip_code||'').replace(/\D/g,''),address=String(buyer?.address||'').trim()
-  if(mode==='entrega'&&(zip.length!==8||address.length<15||address.length>500))throw Error('Endereço de entrega inválido')
+  const zip=String(buyer?.zip_code||'').replace(/\D/g,'')
+  if(mode==='entrega'&&(zip.length!==8))throw Error('Endereço de entrega inválido')
   const {data:settings,error:sErr}=await db.from('store_settings').select('checkout_enabled,shipping_enabled,shipping_flat').eq('id',1).single()
   if(sErr||!settings?.checkout_enabled)throw Error('Pagamento online indisponível')
-  if(mode==='entrega'&&!settings.shipping_enabled)throw Error('Entrega online não habilitada')
+
   const {data:products,error:pErr}=await db.from('products').select('id,name,variant,sale_price,stock,active').in('id',[...ids])
   if(pErr||!products||products.length!==items.length)throw Error('Um dos produtos não está mais disponível')
   let subtotal=0
@@ -59,7 +60,12 @@ Deno.serve(async(req)=>{
     const unit=round(Number(p.sale_price));subtotal=round(subtotal+unit*i.qty)
     return {product_id:p.id,name_snapshot:[p.name,p.variant].filter(Boolean).join(" · "),quantity:i.qty,unit_price:unit}
   })
-  const shipping=mode==='entrega'?round(Number(settings.shipping_flat)):0
+  let spec=null
+  if(mode==='entrega'){
+    try{spec=await selectFreight(db,items,buyer,zip,name,email,phone)}catch{return respond({error:'Atualize o frete e confira o endereço'},412,origin)}
+    if(spec.insured!==subtotal)return respond({error:'Atualize a sacola'},412,origin)
+  }
+  const shipping=spec?.charge??0
   const total=round(subtotal+shipping)
   if(!Number.isFinite(total)||total<=0||total>100000)throw Error('Valor de pedido inválido')
   if((!stage||totalCents!==undefined)&&(totalCents!==Math.round(total*100)||lines.some((l,i)=>items[i].priceCents!==Math.round(l.unit_price*100))))return respond({error:'Atualize os preços da sacola'},412,origin)
@@ -68,8 +74,8 @@ Deno.serve(async(req)=>{
   if(!seller.ok)throw Error('Verifique o vendedor de teste.')
   const account=await seller.json()
   if(String(account.id)!==setting('MP_COLLECTOR_ID')||!Array.isArray(account.tags)||account.tags.includes('test_user')!==stage||(!stage&&account.site_id!=='MLB'))throw Error('Exige vendedor de teste.')
-  const {data:order,error:oErr}=await db.rpc('prepare_checkout',{p_user:user.id,p_key:requestId,p_lines:lines,p_shipping:shipping,
-   p_buyer:{name,phone,email,mode,address:mode==='entrega'?address:null,zip:mode==='entrega'?zip:null}})
+  const {data:order,error:oErr}=await db.rpc(spec?'sf_prepare_shipping':'prepare_checkout',{...(spec?{spec}:{}),p_user:user.id,p_key:requestId,p_lines:lines,p_shipping:shipping,
+   p_buyer:{name,phone,email,mode,address:spec?.full??null,zip:mode==='entrega'?zip:null}})
   if(oErr||!order)throw Error('Confira o estoque e os preços da sacola.')
   if(!order.created)return order.url?respond({url:order.url,order_id:order.id},200,origin):respond({error:'Pedido em conferência. Consulte seus pedidos.'},409,origin)
   try{

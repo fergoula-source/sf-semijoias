@@ -1,7 +1,7 @@
 import {useState,useEffect} from 'react'
 import {supabase} from './supabase'
 import {brl} from './types'
-export type Results={today:number;sold:number;count:number;cost:number;fees:number;retained:number;expenses:number;refunds:number;expected:number;balance:number;unmatched:boolean;mismatch:string[];ranking:[string,number][];income:number;outcome:number;allIn:number;allOut:number;chart:Record<string,[number,number]>}
+export type Results={freight:number;transport:number;packing:number;today:number;sold:number;count:number;cost:number;fees:number;retained:number;expenses:number;refunds:number;expected:number;balance:number;unmatched:boolean;mismatch:string[];ranking:[string,number][];income:number;outcome:number;allIn:number;allOut:number;chart:Record<string,[number,number]>}
 export async function results(first_day:string,last_day:string):Promise<Results>{
  const {data,error}=await supabase!.rpc('sf_results',{first_day,last_day})
  if(error||!data)throw Error('Não foi possível conferir os indicadores.')
@@ -18,6 +18,8 @@ export function Period({revision}:{revision:unknown}){
  <div className="form-grid-2"><label>De <input type="date" value={from} max={to} onChange={e=>F(e.target.value)}/></label><label>Até <input type="date" value={to} min={from} onChange={e=>T(e.target.value)}/></label></div>
  {!from||!to||from>to?'Confira as datas.':!r?(failed?'Falha ao conferir indicadores. Atualize a página.':'Conferindo…'):<>
  <p>Vendas de hoje · {brl(r.today)}</p><p>Vendido · {brl(r.sold)} | Lucro bruto · {brl(r.sold-r.cost)}</p>
+ <p>Produtos e demais vendas {brl(Number(r.sold)-Number(r.freight||0))} · Frete cobrado {brl(r.freight||0)}</p>
+ <p>Despesas já incluídas · Transporte {brl(r.transport||0)} · Embalagens {brl(r.packing||0)}</p>
  <p>Estornos parciais · {brl(r.refunds)} | Taxas e antecipações · {brl(Number(r.fees)+Number(r.retained))}</p>
  <p>Vendas líquidas · {brl(net)} | {r.unmatched?'Resultado provisório':'Lucro após custos registrados'} · {brl(net-r.cost-r.expenses-r.retained)}</p>
  <p>Repasses futuros previstos · {brl(r.expected)} | Movimento líquido de caixa · {brl(r.balance)}</p>
