@@ -36,7 +36,7 @@ Deno.serve(async(req)=>{
   if(authError||!user)return respond({error:'Sessão inválida. Entre novamente.'},401,origin)
   if(stage?user.app_metadata?.sf_test!==true:user.app_metadata?.sf_test===true)return respond({error:'Somente contas de teste'},403,origin)
   if(!user.email_confirmed_at)return respond({error:'Confirme seu e-mail antes de comprar'},403,origin)
-  const {items,buyer,requestId}=await req.json()
+  const {items,buyer,requestId,totalCents}=await req.json()
   if(!okUuid(requestId))throw Error('Identificador do pedido inválido')
   if(!Array.isArray(items)||!items.length||items.length>15||!items.every((i:{id:unknown;qty:unknown})=>okUuid(i.id)&&integer(i.qty)))throw Error('Carrinho inválido')
   const ids=new Set(items.map((i:{id:string})=>i.id))
@@ -62,6 +62,7 @@ Deno.serve(async(req)=>{
   const shipping=mode==='entrega'?round(Number(settings.shipping_flat)):0
   const total=round(subtotal+shipping)
   if(!Number.isFinite(total)||total<=0||total>100000)throw Error('Valor de pedido inválido')
+  if((!stage||totalCents!==undefined)&&(totalCents!==Math.round(total*100)||lines.some((l,i)=>items[i].priceCents!==Math.round(l.unit_price*100))))return respond({error:'Atualize os preços da sacola'},412,origin)
   const headers={Authorization:'Bearer '+mpToken}
   const seller=await fetch('https://api.mercadopago.com/users/me',{headers})
   if(!seller.ok)throw Error('Verifique o vendedor de teste.')
