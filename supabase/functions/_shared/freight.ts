@@ -58,8 +58,8 @@ export function boxFor(cfg:Row,rows:Row[]){
  }
 }
 export function priceFor(cost:number,rate:number,base:number,cfg:Row,uf:string){
- if(!money(cost)||!Number.isInteger(rate)||rate<0||rate>5000)throw Error('Custo')
- const match=(cfg.rules||[]).some((r:Row)=>money(r.minimum)&&base>=r.minimum&&String(r.states).toUpperCase().split(/[,\s]+/).includes(uf))
+ if(!money(cost)||cost<=0||!Number.isInteger(rate)||rate<0||rate>5000)throw Error('Custo')
+ const match=(cfg.rules||[]).some((r:Row)=>money(r.minimum)&&r.minimum>0&&base>=r.minimum&&String(r.states).toUpperCase().split(/[,\s]+/).includes(uf))
  const subsidy=match&&money(cfg.cap)?Math.min(cfg.cap,cost):0
  return {direct:cash(cost-subsidy),charge:Math.ceil(Math.round((cost-subsidy)*100)*10000/(10000-rate))/100,subsidy}
 }
@@ -70,6 +70,16 @@ async function limitsFor(email:string){
  serviceLimits={until:Date.now()+900000,data}
  }
  return serviceLimits.data
+}
+export function localRanges(value:unknown){
+ const raw=String(value??'').trim()
+ if(!raw)return []
+ return raw.split(/[,;\n]/).map(v=>{
+ const parts=v.trim().replace(/(\d{5})-(\d{3})\b/g,'$1$2').split(/\s*(?:a|–|-)\s*/i)
+ const [lo,hi=lo]=parts
+ if(parts.length>2||!/^\d{8}$/.test(lo)||!/^\d{8}$/.test(hi)||lo>hi)throw Error('CEP local')
+ return {lo,hi}
+ })
 }
 export async function offers(db:any,items:Row[],zip:string){
  if(!Array.isArray(items)||!items.length||items.length>15||items.some(i=>!i||!Number.isInteger(i.qty)||i.qty<1||i.qty>50||!/^[-0-9a-f]{36}$/.test(i.id)))throw Error('Itens')
@@ -84,12 +94,17 @@ export async function offers(db:any,items:Row[],zip:string){
  total=cash(total)
  const options:Row[]=[]
  const add=(service:string,label:string,cost:number,days:number,b:Row)=>{
- if(!money(cost)||!Number.isInteger(days)||days<0||days>365)return
+ if(!money(cost)||cost<=0||!Number.isInteger(days)||days<0||days>365)return
  options.push({rev,service,label,cost,days,...b,...priceFor(cost,rate,total,cfg,to.state_abbr),insured:total})}
  const s=cfg.sender||{}
- if(cfg.local&&s.city===to.city&&s.state_abbr===to.state_abbr&&money(cfg.localPack))add('local','Entrega local',cfg.localCost,cfg.localDays,{pack:cfg.localPack})
+ if(cfg.local===true&&s.city===to.city&&s.state_abbr===to.state_abbr&&money(cfg.localPack)){
+ try{
+ const ranges=localRanges(cfg.localZips)
+ if(!ranges.length||ranges.some(({lo,hi})=>zip>=lo&&zip<=hi))add('local','Entrega local',cfg.localCost,cfg.localDays,{pack:cfg.localPack})
+ }catch{/* CEP inválido não autoriza entrega local. */}
+ }
  const box=boxFor(cfg,rows)
- if(cfg.enabled&&box&&money(cfg.limit)&&total<=cfg.limit){
+ if(cfg.enabled===true&&box&&money(cfg.limit)&&total<=cfg.limit){
  try{
  const limits=await limitsFor(s.email)
  const values=await provider('calculator',{from:{postal_code:s.postal_code},to:{postal_code:zip},services:'1,2',package:box.volumes,options:{receipt:false,own_hand:false,use_insurance_value:true,insurance_value:total}},s.email)

@@ -9,7 +9,7 @@ const fields=(r:Row,labels:Record<string,string>,set:(v:Row)=>void)=><div classN
 })}</div>
 const size={g:0,l:0,w:0,h:0}
 const dimensions={g:'Peso (g)',l:'Comprimento (cm)',w:'Largura (cm)',h:'Altura (cm)'}
-const defaults={enabled:false,local:false,localCost:0,localPack:0,localDays:1,limit:0,cap:0,sender:{},boxes:[],rules:[],sizes:{}}
+const defaults={enabled:false,local:false,localZips:'',localCost:0,localPack:0,localDays:1,limit:0,cap:0,sender:{},boxes:[],rules:[],sizes:{}}
 export default function ShippingPanel(){
  const [documents,D]=useState<Record<string,string>>({})
  const [data,set]=useState<Row>(),[jobs,J]=useState<Row[]>([]),[page,P]=useState(0),[busy,B]=useState(false),[note,N]=useState(''),[options,O]=useState<Row[]>([]),[key,K]=useState(''),[inputs,I]=useState<Record<string,string>>({}),[pdf,L]=useState('')
@@ -28,6 +28,7 @@ export default function ShippingPanel(){
  if(busy)return
  const price=op==='send'?Number(inputs[d.id]):Number(d.price)
  if(op==='buy'&&!window.confirm('Comprar uma etiqueta por '+brl(price)+' usando o saldo da SuperFrete?'))return
+ if(op==='save'&&cfg.local&&!(cfg.localCost>0)){N('Informe um custo local maior que zero.');return}
  if(op==='create'&&(!/^\d{44}$/.test(inputs[d.id]||'')||!/^([0-9]{11}|[0-9]{14})$/.test(documents[d.id]||''))){N('Confira a chave de 44 dígitos da NF-e e o CPF ou CNPJ do destinatário.');return}
  if(op==='create'&&!window.confirm('Conferiu produtos, embalagem, seguro e NF-e? Gerar etiqueta sem pagar?'))return
  if(op==='send'&&(!inputs[d.id]||!window.confirm('Registrar saída e custo real de '+brl(price)+'?')))return
@@ -50,6 +51,7 @@ export default function ShippingPanel(){
  {fields(cfg.sender,{name:'Nome completo',email:'E-mail de contato',postal_code:'CEP (8 números)',address:'Rua',number:'Número',district:'Bairro',complement:'Complemento'},sender=>change({sender}))}
  <small>Município e UF pelo CEP. {cfg.sender.city} {cfg.sender.state_abbr}</small>
  <label className="check-line"><input type="checkbox" checked={cfg.local} onChange={e=>change({local:e.target.checked})}/>Entrega no mesmo município</label>
+ {cfg.local&&<><label>CEPs de entrega local<input placeholder="98005-150, 98010-000 a 98010-999" value={cfg.localZips||''} onChange={e=>change({localZips:e.target.value})}/></label><small>Separe os CEPs ou intervalos por vírgula. Em branco atende todo o município de origem. O custo local deve ser positivo. Para oferecer desconto, configure uma promoção com compra mínima e limite de subsídio.</small></>}
  {fields(cfg,{localCost:'Custo local (R$)',localPack:'Embalagem local (R$)',localDays:'Prazo útil (dias)'},change)}
  <label className="check-line"><input type="checkbox" checked={cfg.enabled} onChange={e=>change({enabled:e.target.checked})}/>Correios · PAC e Sedex</label>
  {fields(cfg,{limit:'Valor máximo segurado confirmado (R$)',cap:'Subsídio máximo por pedido (R$)'},change)}

@@ -26,6 +26,15 @@ assert.equal(options[1].charge,0)
 assert.equal(options[2].charge,12.64)
 assert.equal(f.priceFor(19,499,99,cfg,'RS').charge,20)
 assert.equal(f.priceFor(19,499,120,cfg,'SP').charge,20)
+cfg.localZips='98005-150,98050-070 a 98050-080'
+assert.equal((await f.offers(db,items,zip)).options.length,3)
+cfg.localZips='98005-150'
+assert.equal((await f.offers(db,items,zip)).options.length,2)
+cfg.localZips=''
+cfg.localCost=0
+assert.equal((await f.offers(db,items,zip)).options.length,2)
+cfg.localCost=10
+assert.throws(()=>f.priceFor(0,499,120,cfg,'RS'))
 const buyer={...options[2],number:'2',street:'rua falsa'}
 const select=b=>f.selectFreight(db,items,b,zip,'Cliente','qa@example.invalid','55999999999')
 assert.equal((await select(buyer)).to.address,'Rua A')

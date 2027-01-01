@@ -45,6 +45,7 @@ Deno.serve(async(req)=>{
   const name=String(buyer?.name||'').trim(),phone=String(buyer?.phone||'').replace(/\D/g,''),email=String(buyer?.email||'').trim().toLowerCase()
   if(name.length<3||name.length>120||phone.length<10||phone.length>13||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||email.length>254)throw Error('Dados do comprador inválidos')
   if(!user.email||email!==user.email.toLowerCase())throw Error('Use o mesmo e-mail da sua conta verificada')
+  if(!['entrega','retirada'].includes(buyer?.shipping_mode)||(buyer.shipping_mode==='retirada'&&(buyer.service||buyer.charge||buyer.zip_code)))return respond({error:'Escolha a entrega ou retirada'},412,origin)
   const mode=buyer?.shipping_mode==='entrega'?'entrega':'retirada'
   const zip=String(buyer?.zip_code||'').replace(/\D/g,'')
   if(mode==='entrega'&&(zip.length!==8))throw Error('Endereço de entrega inválido')

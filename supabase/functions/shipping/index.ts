@@ -1,5 +1,5 @@
 import {createClient} from 'https://esm.sh/@supabase/supabase-js@2.121.0'
-import {validDocument,validInvoice,clean,money,provider,freightDB,offers,locate} from '../_shared/freight.ts'
+import {localRanges,validDocument,validInvoice,clean,money,provider,freightDB,offers,locate} from '../_shared/freight.ts'
 const url=Deno.env.get('SUPABASE_URL')!
 const stage=url==='https://ofloqgmtyzukpxxdreuz.supabase.co'
 const origin=stage?'https://sf-semijoias-homologacao.pages.dev':'https://sfsemijoias.app.br'
@@ -36,7 +36,8 @@ Deno.serve(async req=>{
  const s=cfg.sender,place=await locate(s.postal_code)
  if(!s.name.trim().includes(' ')||!s.number||!s.address||!s.district||!/^[-.\w+]+@[\w.-]+\.[a-z]+$/i.test(s.email))throw Error()
  cfg.sender={...s,city:place.city,state_abbr:place.state_abbr,address:place.address||s.address,district:place.district||s.district}
- if(cfg.local&&(!money(cfg.localCost)||!money(cfg.localPack)||!Number.isInteger(cfg.localDays)||cfg.localDays<0))throw Error()
+ if(cfg.local)localRanges(cfg.localZips)
+ if(cfg.local&&(!money(cfg.localCost)||cfg.localCost<=0||!money(cfg.localPack)||!Number.isInteger(cfg.localDays)||cfg.localDays<0))throw Error()
  if(cfg.enabled&&(!money(cfg.limit)||!cfg.limit||!cfg.boxes.length||!Deno.env.get(stage?'SUPERFRETE_SANDBOX_TOKEN':'SUPERFRETE_TOKEN')))throw Error()
  }
  const saved=await run('save',{rev,cfg})

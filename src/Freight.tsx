@@ -10,14 +10,16 @@ export async function ship(op:string,body:object={}){
  if(error||!data)throw Error()
  return data
 }
-export function Freight({items,choice,onPick,phone}:{items:{id:string,qty:number}[],choice?:Delivery,onPick?:(v?:Delivery)=>void,phone:string}){
+export function Freight({items,choice,onPick,phone,pickup=false}:{items:{id:string,qty:number}[],choice?:Delivery,onPick?:(v?:Delivery,pickup?:boolean)=>void,phone:string,pickup?:boolean}){
  const [zip,Z]=useState(choice?.to.postal_code||''),[waiting,W]=useState(false),[error,E]=useState(false)
  const [result,R]=useState<{to:Address,options:Choice[]}>()
  const key=JSON.stringify(items)
  useEffect(()=>{R(undefined);E(false)},[key])
  async function quote(){
  W(true);R(undefined);E(false);onPick?.()
- try{const r=await ship('quote',{zip,items});R(r);E(!r.options.length)}
+ try{const r=await ship('quote',{zip,items})
+ const options=r.options.filter((o:Choice)=>Number.isFinite(o.charge)&&Number.isFinite(o.direct)&&((o.charge>0&&o.direct>0)||(o.charge===0&&o.direct===0&&o.subsidy>0)))
+ R({...r,options});E(!options.length)}
  catch{E(true)}finally{W(false)}
  }
  const current=choice?.key===key?choice:undefined
@@ -26,13 +28,14 @@ export function Freight({items,choice,onPick,phone}:{items:{id:string,qty:number
  <div style={{display:'flex',gap:8}}><input inputMode="numeric" aria-label="CEP de destino" placeholder="Seu CEP" disabled={waiting} value={zip} style={{minWidth:0}} onChange={e=>{Z(e.target.value.replace(/\D/g,'').slice(0,8));R(undefined);E(false);onPick?.()}}/>
  <button type="button" className="btn btn-soft" disabled={waiting||zip.length!==8} onClick={quote}>{waiting?'Calculando…':'Calcular'}</button></div>
  {result&&<small>{result.to.address} {result.to.city} / {result.to.state_abbr}</small>}
- {onPick?<button type="button" className={'btn '+(!current?'btn-primary':'btn-outline')} aria-pressed={!current} onClick={()=>onPick()}>Retirada presencial grátis</button>:<small>Retirada presencial grátis</small>}
+ {onPick&&<small>{pickup?'Retirada selecionada. O pedido não será enviado.':current?'Opção selecionada · '+current.label:'Selecione como deseja receber o pedido.'}</small>}
+ {onPick?<button type="button" className={'btn '+(pickup?'btn-primary':'btn-outline')} aria-pressed={pickup} onClick={()=>onPick(undefined,true)}>Retirada presencial · Grátis</button>:<small>Retirada presencial · Grátis</small>}
  {(result?.options??(current?[current]:[])).map(o=><div key={o.service}>
  <button type="button" className={'btn wide '+(current?.service===o.service?'btn-primary':'btn-outline')} style={{whiteSpace:'normal',height:'auto',padding:12}} disabled={!onPick} onClick={()=>onPick?.({...o,key,to:(result?.to??current!.to)})}>
- {o.label} · {o.charge?brl(o.charge):'Grátis'} · {o.days?o.days+' dia(s) úteis':'Hoje'}</button>
+ {o.label} · {o.charge>0?brl(o.charge):'Frete grátis por promoção'} · {o.days?o.days+' dia(s) úteis':'Hoje'}</button>
  <small>WhatsApp {brl(o.direct)}{o.subsidy>0?' · Subsídio '+brl(o.subsidy):''}</small></div>)}
  {(result?.options.length||current)?<small>Prazo após postagem ou saída para entrega. O frete online já considera o processamento.</small>:null}
- {error&&<small role="status">Sem cotação para este CEP. Confira os números, retire grátis ou <a href={'https://wa.me/'+phone.replace(/\D/g,'')} target="_blank" rel="noreferrer">consulte pelo WhatsApp</a>.</small>}
+ {error&&<small role="status">Entrega indisponível para este CEP ou pedido. Confira o CEP, selecione retirada presencial ou <a href={'https://wa.me/'+phone.replace(/\D/g,'')} target="_blank" rel="noreferrer">consulte pelo WhatsApp</a>.</small>}
  </div>
 }
 export function MyTracking({row}:{row?:{service:string,state:string,tracking:string}}){
