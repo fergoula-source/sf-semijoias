@@ -9,7 +9,7 @@ const live=!stage&&Deno.env.get('SUPABASE_URL')===liveProject&&Deno.env.get('MP_
 const configured=stage?Deno.env.get('MP_MODE')==='sandbox':live
 const setting=(name:string)=>Deno.env.get(stage?name:'LIVE_'+name)
 const orderPattern=stage?/^ORDTST[A-Z0-9]+$/:/^ORD(?!TST)[A-Z0-9]+$/
-const approvedForRealCharges=false
+const approvedForRealCharges=true
 const url=Deno.env.get('SUPABASE_URL') || ''
 const secretKey=Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || ''
 const mpToken=setting('MERCADOPAGO_ACCESS_TOKEN') || ''
